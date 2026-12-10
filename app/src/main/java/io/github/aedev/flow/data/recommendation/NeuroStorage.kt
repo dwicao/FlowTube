@@ -37,14 +37,15 @@ import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 
-/**
- * All persistence concerns: DataStore, serialization,
- * legacy migration, export/import.
- */
 // One Json per direction for every brain read/write: constructing one per call (and re-holding the
 // whole brain as a String before its bytes) was pure churn on the debounced save path.
 private val neuroReadJson = Json { ignoreUnknownKeys = true }
 private val neuroWriteJson = Json { encodeDefaults = true }
+
+/**
+ * All persistence concerns: DataStore, serialization,
+ * legacy migration, export/import.
+ */
 
 internal class NeuroStorage(
     private val appContext: Context,
