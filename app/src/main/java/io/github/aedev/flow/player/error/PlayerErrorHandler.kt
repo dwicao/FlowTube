@@ -108,8 +108,7 @@ class PlayerErrorHandler(
 
             PlaybackException.ERROR_CODE_TIMEOUT -> {
                 PlayerDiagnostics.logWarning(TAG, "Playback timeout — attempting reload")
-                setRecoveryState()
-                reloadPlaybackManager()
+                denialRecovery.handleTransientDenial(denialRecovery.buildFailureContext("playback-timeout"))
                 return true
             }
 

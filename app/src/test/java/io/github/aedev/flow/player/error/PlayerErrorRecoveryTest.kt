@@ -145,6 +145,20 @@ class PlayerErrorRecoveryTest {
     }
 
     @Test
+    fun `repeated rate limiting stops reloading the same stream`() {
+        playing1080()
+
+        assertThat(handler.handleError(badStatus(429), player)).isTrue()
+        assertThat(handler.handleError(badStatus(429), player)).isTrue()
+        assertThat(handler.handleError(badStatus(503), player)).isTrue()
+
+        assertThat(failedUrls).containsExactly(RecoveryStreams.url(137))
+        assertThat(events)
+            .containsExactly("recovering", "reload", "recovering", "reload", "fresh-streams")
+            .inOrder()
+    }
+
+    @Test
     fun `an unhandled HTTP status is left to the error screen`() {
         playing1080()
 

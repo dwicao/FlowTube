@@ -40,6 +40,11 @@ internal class StreamDenialRecovery(
         const val TAG = "PlayerErrorHandler"
         const val MAX_CONSECUTIVE_EXPIRY = 3
         const val EXPIRY_DEBOUNCE_MS = 1500L
+
+        // 429/5xx/timeout reloads in place this many times before the denial is treated like an
+        // expiry (variant marked failed, fresh streams, bounded shutdown). Without the cap a
+        // persistently rate-limited CDN reloaded on a fixed 1 s loop forever, screen off included.
+        const val MAX_TRANSIENT_RELOADS = 2
     }
 
     private val expiryRetryLimiter =
@@ -48,8 +53,30 @@ internal class StreamDenialRecovery(
             debounceMs = EXPIRY_DEBOUNCE_MS,
         )
 
+    private var consecutiveServerDenials = 0
+
     fun resetExpiryCounter() {
         expiryRetryLimiter.reset()
+        consecutiveServerDenials = 0
+    }
+
+    /**
+     * A transient server failure (429, 5xx, playback timeout): reload in place while the streak
+     * is short, then escalate through the bounded expiry path so the loop always ends.
+     */
+    fun handleTransientDenial(context: StreamFailureContext) {
+        consecutiveServerDenials++
+        if (consecutiveServerDenials > MAX_TRANSIENT_RELOADS) {
+            getCurrentVideoStream()?.content?.let { markStreamFailed(it) }
+            PlayerDiagnostics.logWarning(
+                TAG,
+                "Server denial persisted (${consecutiveServerDenials - 1} reloads) — treating as stream denial. ${context.toLogString()}",
+            )
+            handleStreamExpired(context)
+        } else {
+            setRecoveryState()
+            reloadPlaybackManager()
+        }
     }
 
     /** A 403/410 that reached the player as a generic IO error still earns the same verdict. */
@@ -108,15 +135,13 @@ internal class StreamDenialRecovery(
 
             429 -> {
                 PlayerDiagnostics.logWarning(TAG, "HTTP 429 — rate limited, retrying after delay")
-                setRecoveryState()
-                reloadPlaybackManager()
+                handleTransientDenial(context)
                 true
             }
 
             in 500..599 -> {
                 PlayerDiagnostics.logWarning(TAG, "HTTP $httpCode server error — retrying")
-                setRecoveryState()
-                reloadPlaybackManager()
+                handleTransientDenial(context)
                 true
             }
 

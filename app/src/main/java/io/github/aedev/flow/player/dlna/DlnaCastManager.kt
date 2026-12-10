@@ -358,6 +358,8 @@ object DlnaCastManager {
         scope.launch {
             try {
                 transport.pause(device)
+                // Position is static while paused; a later cast restarts polling via startCast.
+                positionPollingJob?.cancel()
             } catch (e: Exception) {
                 Log.e(TAG, "pause failed: ${e.message}")
             }
@@ -387,7 +389,7 @@ object DlnaCastManager {
                     } catch (e: Exception) {
                         Log.d(TAG, "Position poll error: ${e.message}")
                     }
-                    delay(1000)
+                    delay(3_000)
                 }
             }
     }

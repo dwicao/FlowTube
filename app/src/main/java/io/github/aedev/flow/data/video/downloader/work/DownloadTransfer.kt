@@ -339,9 +339,12 @@ class DownloadTransfer
                             downloads.emitProgress(
                                 DownloadProgressUpdate(request.videoId, itemId, done, all, DownloadItemStatus.DOWNLOADING),
                             )
-                            notifier.show(request.videoId, request.tags.title, DownloadPhase.Transferring(done, all, waiting))
+                            val tick = ++ticks
+                            if (tick == 1 || tick % NOTIFY_EVERY_TICKS == 0) {
+                                notifier.show(request.videoId, request.tags.title, DownloadPhase.Transferring(done, all, waiting))
+                            }
                             if (gate.passes(done, all)) downloadDao.updateBytes(itemId, done, all)
-                            if (++ticks % PERSIST_EVERY_TICKS == 0) persist?.invoke()
+                            if (tick % PERSIST_EVERY_TICKS == 0) persist?.invoke()
                         }
                     }
                 try {
@@ -367,7 +370,11 @@ class DownloadTransfer
             const val MAX_RESOLVES = 4
             const val MAX_REFRESHES = 8
             const val PROGRESS_INTERVAL_MS = 1_000L
-            const val PERSIST_EVERY_TICKS = 5
+            const val NOTIFY_EVERY_TICKS = 5
+
+            // Resume state (block map + fsync per stream) every 30 s instead of 5 s: a crash loses
+            // at most 30 s of block map, which only re-fetches those blocks.
+            const val PERSIST_EVERY_TICKS = 30
             const val DIRECT_STALL_TICKS = 45
             const val SABR_STALL_TICKS = 60
         }

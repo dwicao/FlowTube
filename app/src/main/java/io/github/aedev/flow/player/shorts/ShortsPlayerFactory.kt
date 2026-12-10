@@ -88,7 +88,7 @@ internal object ShortsPlayerFactory {
                 val builder =
                     buildUponParameters()
                         .setPreferredVideoMimeTypes(*PlayerConfig.PREFERRED_VIDEO_MIME_TYPES)
-                        .setAllowVideoMixedMimeTypeAdaptiveness(true)
+                        .setAllowVideoMixedMimeTypeAdaptiveness(false)
                         .setForceHighestSupportedBitrate(false)
                         .setViewportSizeToPhysicalDisplaySize(context, true)
                         .setMaxVideoSize(maxVideoWidth, maxVideoHeight)
