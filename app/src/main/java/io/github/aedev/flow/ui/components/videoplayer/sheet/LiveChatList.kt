@@ -118,7 +118,17 @@ fun LiveChatList(
                     state = listState,
                     contentPadding = contentPadding,
                 ) {
-                    items(uniqueMessages, key = { it.id }) { message ->
+                    items(
+                        uniqueMessages,
+                        key = { it.id },
+                        contentType = { message ->
+                            when (message.type) {
+                                LiveChatMessageType.SUPER_CHAT -> "super_chat"
+                                LiveChatMessageType.MEMBERSHIP -> "membership"
+                                else -> "text"
+                            }
+                        },
+                    ) { message ->
                         when (message.type) {
                             LiveChatMessageType.SUPER_CHAT -> SuperChatRow(message)
                             LiveChatMessageType.MEMBERSHIP -> MembershipRow(message)
@@ -308,13 +318,17 @@ private fun ChatMessageText(
                                     placeholderVerticalAlign = PlaceholderVerticalAlign.Center,
                                 ),
                         ) {
-                            AsyncImage(
-                                model =
+                            val request =
+                                remember(imageUrl) {
                                     ImageRequest
                                         .Builder(context)
                                         .data(imageUrl)
-                                        .crossfade(true)
-                                        .build(),
+                                        .size(72)
+                                        .crossfade(false)
+                                        .build()
+                                }
+                            AsyncImage(
+                                model = request,
                                 contentDescription = seg.text,
                                 modifier = Modifier.fillMaxSize(),
                             )
@@ -440,13 +454,18 @@ private fun ChatAvatar(
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             )
         } else {
-            AsyncImage(
-                model =
+            val context = LocalContext.current
+            val request =
+                remember(url) {
                     ImageRequest
-                        .Builder(LocalContext.current)
+                        .Builder(context)
                         .data(url)
-                        .crossfade(true)
-                        .build(),
+                        .size(78)
+                        .crossfade(false)
+                        .build()
+                }
+            AsyncImage(
+                model = request,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier =
@@ -456,13 +475,18 @@ private fun ChatAvatar(
             )
         }
         if (!memberBadgeUrl.isNullOrBlank()) {
-            AsyncImage(
-                model =
+            val context = LocalContext.current
+            val request =
+                remember(memberBadgeUrl) {
                     ImageRequest
-                        .Builder(LocalContext.current)
+                        .Builder(context)
                         .data(memberBadgeUrl)
-                        .crossfade(true)
-                        .build(),
+                        .size(36)
+                        .crossfade(false)
+                        .build()
+                }
+            AsyncImage(
+                model = request,
                 contentDescription = null,
                 modifier =
                     Modifier

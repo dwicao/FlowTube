@@ -124,7 +124,9 @@ fun MusicTrackItem(
             ImageRequest
                 .Builder(context)
                 .data(MusicArtwork(track.videoId, track.thumbnailUrl))
-                .crossfade(true)
+                // List rows: draw at once. A crossfade per newly composed row taxes every fling;
+                // the fade is kept for the single player artwork where it is seen standing still.
+                .crossfade(false)
                 .build()
         }
     val rowColor = highlight?.container ?: containerColor

@@ -402,8 +402,12 @@ fun ShimmerHost(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
-        modifier = modifier,
-        content = content,
-    )
+    // One skeleton clock for the whole shimmer surface: without it every skeleton section
+    // started its own infinite transition (a dozen frame-clock drivers per loading screen).
+    SkeletonSurface {
+        Column(
+            modifier = modifier,
+            content = content,
+        )
+    }
 }

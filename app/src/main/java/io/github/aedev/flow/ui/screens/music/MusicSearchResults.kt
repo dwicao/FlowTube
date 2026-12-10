@@ -134,7 +134,11 @@ internal fun MusicSearchVideoGrid(
         horizontalArrangement = Arrangement.spacedBy(Dimensions.ItemSpacing),
         verticalArrangement = Arrangement.spacedBy(Dimensions.SectionSpacing),
     ) {
-        items(results, key = { it.stableLazyKey("filtered") }) { item ->
+        items(
+            results,
+            key = { it.stableLazyKey("filtered") },
+            contentType = { if (it is SongItem) "songCard" else "collectionRow" },
+        ) { item ->
             if (item is SongItem) {
                 SearchVideoCard(item, actions, fillMaxWidth = true)
             } else {

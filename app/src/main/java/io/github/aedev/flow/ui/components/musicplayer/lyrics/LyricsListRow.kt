@@ -147,6 +147,7 @@ internal fun LyricsListRow(
                     romanizationOnly = presentation.romanizationOnly,
                     motionEnabled = motionEnabled,
                     blurOtherLines = blurOtherLines,
+                    panelActive = active,
                     animationStyle = animationStyle,
                     glow = glow,
                     onSizeChanged = onHeight,

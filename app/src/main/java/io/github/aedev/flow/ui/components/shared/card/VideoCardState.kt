@@ -27,6 +27,8 @@ import io.github.aedev.flow.data.model.VideoCollaborator
 import io.github.aedev.flow.data.repository.DeArrowRepository
 import io.github.aedev.flow.data.repository.OriginalTitleRepository
 import io.github.aedev.flow.ui.components.LocalDeArrow
+import io.github.aedev.flow.ui.components.LocalGridThumbnailHeight
+import io.github.aedev.flow.ui.components.collectedGridThumbnailHeight
 import io.github.aedev.flow.ui.components.layout.navigation.MediaNavigator
 import io.github.aedev.flow.ui.components.rememberDeArrowLookup
 import io.github.aedev.flow.ui.components.shared.LocalArtworkColors
@@ -202,6 +204,8 @@ fun ProvideVideoCardState(
         }
     val progressEntries = progressFlow.collectAsStateWithLifecycle(CardProgressRows())
     val progressStore = remember(progressEntries) { VideoWatchProgressStore(progressEntries) }
+    // One grid-size collect for every card below, instead of one per card (see Items.kt).
+    val gridThumbnailHeight = collectedGridThumbnailHeight(playerPreferences)
 
     CompositionLocalProvider(
         LocalVideoCardPreferences provides preferences,
@@ -213,6 +217,7 @@ fun ProvideVideoCardState(
         LocalOriginalTitles provides originalTitles,
         LocalDeArrow provides deArrow,
         LocalAiListMatcher provides aiLookup,
+        LocalGridThumbnailHeight provides gridThumbnailHeight,
         LocalUpcomingReminders provides reminders,
         content = content,
     )

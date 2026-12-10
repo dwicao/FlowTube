@@ -188,6 +188,7 @@ internal fun LyricsLine(
     romanizationOnly: Boolean,
     motionEnabled: Boolean,
     blurOtherLines: Boolean,
+    panelActive: Boolean,
     animationStyle: LyricsAnimationStyle,
     glow: LyricsGlow,
     onSizeChanged: (Int) -> Unit,
@@ -211,6 +212,7 @@ internal fun LyricsLine(
     )
     // Radii are whole pixels, so an animation re-uses a handful of effects instead of one per frame.
     val blurEffects = remember { HashMap<Int, androidx.compose.ui.graphics.RenderEffect>() }
+    val blurStepPx = with(density) { 2.dp.toPx() }
     val playFromHere = stringResource(R.string.lyrics_play_from_line)
     // Lines grow from their own edge, so a start or end aligned line (a duet side) never scales past the panel.
     val (scaleOrigin, contentAlignment) =
@@ -228,9 +230,12 @@ internal fun LyricsLine(
                 transformOrigin = scaleOrigin
                 scaleX = depthScale
                 scaleY = depthScale
-                val radius = dofBlurRadius.roundToInt()
+                // Quantize to 2 dp steps: the tween then reuses a handful of blur effects instead
+                // of minting one per integer radius per row. A retained but hidden panel needs no
+                // offscreen blur layers at all.
+                val radius = ((dofBlurRadius / blurStepPx).roundToInt() * blurStepPx).roundToInt()
                 renderEffect =
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && radius > 0) {
+                    if (panelActive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && radius > 0) {
                         blurEffects.getOrPut(radius) {
                             RenderEffect
                                 .createBlurEffect(radius.toFloat(), radius.toFloat(), android.graphics.Shader.TileMode.DECAL)

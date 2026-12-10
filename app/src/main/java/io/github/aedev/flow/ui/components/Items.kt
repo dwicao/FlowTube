@@ -20,6 +20,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,19 +38,31 @@ import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.ui.theme.Dimensions
 import io.github.aedev.flow.ui.theme.GridItemSize
 
+/** Hoisted by `ProvideVideoCardState`; null outside a provided tree (previews, TV shell). */
+val LocalGridThumbnailHeight = staticCompositionLocalOf<Dp?> { null }
+
 @Composable
-fun currentGridThumbnailHeight(): Dp {
-    val context = LocalContext.current
-    val preferences = PlayerPreferences(context)
+fun currentGridThumbnailHeight(): Dp = LocalGridThumbnailHeight.current ?: collectedGridThumbnailHeight()
+
+@Composable
+internal fun collectedGridThumbnailHeight(preferences: PlayerPreferences): Dp {
     val gridSizeString by preferences.gridItemSize.collectAsState(initial = "BIG")
-    val gridSize =
-        try {
-            GridItemSize.valueOf(gridSizeString)
-        } catch (e: Exception) {
-            GridItemSize.BIG
-        }
-    return gridSize.thumbnailHeight
+    return parseGridThumbnailHeight(gridSizeString)
 }
+
+@Composable
+private fun collectedGridThumbnailHeight(): Dp {
+    val context = LocalContext.current
+    val preferences = remember(context) { PlayerPreferences(context) }
+    return collectedGridThumbnailHeight(preferences)
+}
+
+private fun parseGridThumbnailHeight(gridSizeString: String): Dp =
+    try {
+        GridItemSize.valueOf(gridSizeString).thumbnailHeight
+    } catch (e: Exception) {
+        GridItemSize.BIG.thumbnailHeight
+    }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

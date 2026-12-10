@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -220,10 +221,19 @@ internal fun QueuePullUpSheet(
     content: @Composable (cornerRadius: Dp, dragHandleModifier: Modifier) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val queueFraction = state.fraction()
-    val clampedOffset = state.offset()
+    // Per-frame values stay out of composition (the player-sheet contract): the translation is
+    // read inside Modifier.offset's layout lambda, the Back gate flips once via derivedStateOf,
+    // and corner/shadow read a fraction quantized to 1/20 steps so the queue list recomposes at
+    // most twenty times per drag instead of every frame.
+    val queueOpened by remember(state) { derivedStateOf { state.fraction() > 0.05f } }
+    val queueFraction by remember(state) {
+        derivedStateOf { (state.fraction() * 20).roundToInt() / 20f }
+    }
+    val sheetVisible by remember(state) {
+        derivedStateOf { state.offset() < state.hiddenY - 1f }
+    }
 
-    BackHandler(enabled = state.isActive && queueFraction > 0.05f) {
+    BackHandler(enabled = state.isActive && queueOpened) {
         state.close()
     }
 
@@ -307,11 +317,11 @@ internal fun QueuePullUpSheet(
             }
         }
 
-    if (state.isActive || clampedOffset < state.hiddenY - 1f) {
+    if (state.isActive || sheetVisible) {
         Box(
             modifier =
                 modifier
-                    .offset { IntOffset(0, clampedOffset.roundToInt()) }
+                    .offset { IntOffset(0, state.offset().roundToInt()) }
                     .fillMaxWidth()
                     .fillMaxHeight()
                     .shadow(

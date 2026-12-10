@@ -172,6 +172,11 @@ private fun rememberWaveMotion(
                 motion.phase.floatValue = (motion.phase.floatValue + (now - last) / 1_000_000_000f * cyclesPerSecond) % 1f
                 last = now
             }
+            // The wave moves at most one cycle per second, so a full-vsync state write (and the
+            // path rebuild it triggers in draw) is pure waste: ~30 fps reads identically, the
+            // same throttle PlayingWaveform already uses. Phase math is delta-based, so the
+            // speed is unchanged.
+            delay(33)
         }
     }
     return motion to { amplitude }
