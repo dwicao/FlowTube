@@ -96,6 +96,13 @@ class AdaptiveWindowSizeClassTest {
         assertThat(
             classified.sizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_EXPANDED_LOWER_BOUND),
         ).isFalse()
-        assertThat(classified.gridColumns).isEqualTo(4)
+        assertThat(classified.gridColumns).isEqualTo(5)
+    }
+
+    @Test
+    fun `a very wide window adds one more grid column`() {
+        val classified = classify(width = 1600, height = 900)
+
+        assertThat(classified.gridColumns).isEqualTo(5)
     }
 }

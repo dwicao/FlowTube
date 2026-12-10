@@ -13,6 +13,7 @@ import io.github.aedev.flow.ui.theme.Dimensions
 import io.github.aedev.flow.ui.utils.LocalWindowSizeClass
 import io.github.aedev.flow.ui.utils.flowWindowDpSize
 import io.github.aedev.flow.ui.utils.isExpandedWidth
+import io.github.aedev.flow.ui.utils.isLargeWidth
 import io.github.aedev.flow.ui.utils.isMediumWidth
 
 /** Widest a single column of rows grows, so it stays readable on a tablet or an unfolded foldable. */
@@ -54,6 +55,9 @@ fun flowGridColumns(
 ): Int {
     val windowSizeClass = LocalWindowSizeClass.current
     return when {
+        // One extra column on large-width windows (desktop-sized DeX windows included), so
+        // cards do not stretch past a readable size when the window is very wide.
+        windowSizeClass.isLargeWidth -> expanded + 1
         windowSizeClass.isExpandedWidth -> expanded
         windowSizeClass.isMediumWidth -> medium
         else -> compact
