@@ -31,14 +31,24 @@ fun secretValue(
         ?: System.getenv(environment)
         ?: ""
 
-// Every values folder that carries a strings.xml, as its resource qualifier (pt-rBR, b+yue+Hant).
+// Weblate can create a values folder (or/ro sat empty for a while) before its first string lands;
+// an empty folder still entered the picker and the locale config, offering a language with no
+// translations in it. A folder counts as translated only once it carries at least one entry.
+fun File.hasStringEntries(): Boolean {
+    val strings = resolve("strings.xml")
+    if (!strings.exists()) return false
+    val text = strings.readText()
+    return text.contains("<string ") || text.contains("<plurals")
+}
+
+// Every values folder that carries a non-empty strings.xml, as its resource qualifier (pt-rBR, b+yue+Hant).
 // The in-app picker, the generated locale config and the APK's resources all follow this list, so a
 // new Weblate language shows up in all three at once.
 fun translatedLocaleQualifiers(): List<String> =
     file("src/main/res")
         .listFiles()
         .orEmpty()
-        .filter { it.isDirectory && it.resolve("strings.xml").exists() && it.name.startsWith("values-") }
+        .filter { it.isDirectory && it.name.startsWith("values-") && it.hasStringEntries() }
         .map { it.name.removePrefix("values-") }
         .filter { it.startsWith("b+") || Regex("[a-z]{2,3}(-r[A-Z]{2})?").matches(it) }
         .sorted()
@@ -328,7 +338,6 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.ui)
     implementation(libs.androidx.ui.graphics)
-    implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons.extended)
 
@@ -475,6 +484,7 @@ dependencies {
     kspAndroidTest(libs.hilt.android.compiler)
 
     debugImplementation(libs.androidx.ui.tooling)
+    debugImplementation(libs.androidx.ui.tooling.preview)
     debugImplementation(libs.androidx.ui.test.manifest)
 }
 
