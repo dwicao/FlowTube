@@ -143,7 +143,7 @@ class MainActivity : ComponentActivity() {
             "shortsBgPref=${lifecyclePlaybackPreferences.settings.shortsBackgroundPlay} " +
             "explicitBg=${GlobalPlayerState.isExplicitBackgroundPlaybackActive.value} " +
             "video=${playerState?.currentVideoId} exo=${videoPlaybackStateName(player?.playbackState)} " +
-            "pwr=${player?.playWhenReady} playing=${player?.isPlaying} buffering=${playerState.isBuffering} " +
+            "pwr=${player?.playWhenReady} playing=${player?.isPlaying} buffering=${playerState?.isBuffering} " +
             "pos=${player?.currentPosition}/${player?.duration} idx=${player?.currentMediaItemIndex} count=${player?.mediaItemCount}"
     }
 

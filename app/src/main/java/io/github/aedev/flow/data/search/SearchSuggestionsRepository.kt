@@ -14,8 +14,7 @@ class SearchSuggestionsRepository
         // few answers in memory (failures are never cached, so a retry still goes to network).
         private val cache =
             object : LinkedHashMap<String, List<SearchSuggestion>>(MAX_CACHE_ENTRIES, 0.75f, true) {
-                override fun removeEldestEntry(eldest: MutableMap.Entry<String, List<SearchSuggestion>>): Boolean =
-                    size > MAX_CACHE_ENTRIES
+                override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<SearchSuggestion>>): Boolean = size > MAX_CACHE_ENTRIES
             }
 
         /** The rows for [query], or null when the request failed and the rows on screen should stay. */

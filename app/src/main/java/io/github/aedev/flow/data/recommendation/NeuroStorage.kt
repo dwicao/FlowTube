@@ -43,7 +43,7 @@ import java.io.OutputStream
  */
 // One Json per direction for every brain read/write: constructing one per call (and re-holding the
 // whole brain as a String before its bytes) was pure churn on the debounced save path.
-private val neuroReadJson = neuroReadJson
+private val neuroReadJson = Json { ignoreUnknownKeys = true }
 private val neuroWriteJson = Json { encodeDefaults = true }
 
 internal class NeuroStorage(
