@@ -47,6 +47,11 @@ fun flowLaneItemWidthFor(
     peek: Dp,
 ): Dp = (windowWidth - Dimensions.ContentPaddingHorizontal * 2 - peek).coerceIn(MinLaneItemWidth, maxWidth)
 
+/**
+ * Columns for a grid at this window width. Large-width windows (desktop-sized DeX windows
+ * included) get one extra column past [expanded], so cards do not stretch past a readable
+ * size when the window is very wide.
+ */
 @Composable
 fun flowGridColumns(
     compact: Int,
@@ -55,8 +60,6 @@ fun flowGridColumns(
 ): Int {
     val windowSizeClass = LocalWindowSizeClass.current
     return when {
-        // One extra column on large-width windows (desktop-sized DeX windows included), so
-        // cards do not stretch past a readable size when the window is very wide.
         windowSizeClass.isLargeWidth -> expanded + 1
         windowSizeClass.isExpandedWidth -> expanded
         windowSizeClass.isMediumWidth -> medium
