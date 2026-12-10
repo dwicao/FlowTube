@@ -503,8 +503,9 @@ internal fun splitChannelTabUploads(
     return unseen to known.map { byId.getValue(it.id).preservingEnrichedMetadata(it) }
 }
 
-private fun SubscriptionFeedEntity.toVideo() =
-    Video(
+private fun SubscriptionFeedEntity.toVideo(): Video {
+    val collaborators = decodeCollaborators(collaboratorsJson)
+    return Video(
         id = videoId,
         title = title,
         channelName = channelName,
@@ -516,8 +517,8 @@ private fun SubscriptionFeedEntity.toVideo() =
         timestamp = timestamp,
         timestampIsExact = timestampIsExact,
         channelThumbnailUrl = channelThumbnailUrl,
-        collaborators = decodeCollaborators(collaboratorsJson),
-        channelThumbnailUrls = decodeCollaborators(collaboratorsJson).map { it.thumbnailUrl }.filter { it.isNotBlank() },
+        collaborators = collaborators,
+        channelThumbnailUrls = collaborators.map { it.thumbnailUrl }.filter { it.isNotBlank() },
         isShort = isShort,
         // A scheduled stream is stored as live + upcoming, since the cache has no column for it.
         isLive = isLive && !isUpcoming,
@@ -525,6 +526,7 @@ private fun SubscriptionFeedEntity.toVideo() =
         isUpcoming = isUpcoming && timestamp > System.currentTimeMillis(),
         isScheduledLive = isUpcoming && isLive && timestamp > System.currentTimeMillis(),
     )
+}
 
 private fun Video.toEntity(
     cachedAtMillis: Long,

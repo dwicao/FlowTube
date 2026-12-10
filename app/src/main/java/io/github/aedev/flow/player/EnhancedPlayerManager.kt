@@ -157,6 +157,9 @@ class EnhancedPlayerManager private constructor() {
             instance ?: synchronized(this) {
                 instance ?: EnhancedPlayerManager().also { instance = it }
             }
+
+        /** The live manager, or null when none was created yet: observing or trimming must never build one. */
+        fun peekInstance(): EnhancedPlayerManager? = instance
     }
 
     // Core player components

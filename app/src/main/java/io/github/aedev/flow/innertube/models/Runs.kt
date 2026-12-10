@@ -28,9 +28,11 @@ fun List<Run>.splitBySeparator(): List<List<Run>> {
     return res
 }
 
+private val SEPARATOR_REGEX = Regex("[&,]")
+
 fun List<List<Run>>.clean(): List<List<Run>> =
     if (getOrNull(0)?.getOrNull(0)?.navigationEndpoint != null ||
-        (getOrNull(0)?.getOrNull(0)?.text?.contains(regex = Regex("[&,]"))) != false
+        (getOrNull(0)?.getOrNull(0)?.text?.contains(regex = SEPARATOR_REGEX)) != false
     ) {
         this
     } else {

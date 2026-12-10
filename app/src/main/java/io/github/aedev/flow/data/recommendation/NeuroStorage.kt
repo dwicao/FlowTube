@@ -26,7 +26,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.encodeToStream
@@ -42,6 +41,11 @@ import java.io.OutputStream
  * All persistence concerns: DataStore, serialization,
  * legacy migration, export/import.
  */
+// One Json per direction for every brain read/write: constructing one per call (and re-holding the
+// whole brain as a String before its bytes) was pure churn on the debounced save path.
+private val neuroReadJson = neuroReadJson
+private val neuroWriteJson = Json { encodeDefaults = true }
+
 internal class NeuroStorage(
     private val appContext: Context,
 ) {
@@ -182,7 +186,7 @@ internal class NeuroStorage(
                 if (text.isBlank()) {
                     defaultValue
                 } else {
-                    Json { ignoreUnknownKeys = true }
+                    neuroReadJson
                         .decodeFromString<SerializableBrain>(text)
                 }
             } catch (e: Exception) {
@@ -194,11 +198,7 @@ internal class NeuroStorage(
             t: SerializableBrain,
             output: OutputStream,
         ) {
-            output.write(
-                Json { encodeDefaults = true }
-                    .encodeToString(t)
-                    .toByteArray(),
-            )
+            neuroWriteJson.encodeToStream(t, output)
         }
     }
 
@@ -402,7 +402,7 @@ internal class NeuroStorage(
         withContext(Dispatchers.IO) {
             try {
                 val text = input.bufferedReader().readText()
-                val jsonParser = Json { ignoreUnknownKeys = true }
+                val jsonParser = neuroReadJson
 
                 val imported =
                     jsonParser
@@ -470,7 +470,7 @@ internal class NeuroStorage(
         if (file.exists()) return@withContext
         runCatching {
             file.parentFile?.mkdirs()
-            file.writeText(Json { encodeDefaults = true }.encodeToString(brain.toSerializable()))
+            file.outputStream().use { out -> neuroWriteJson.encodeToStream(brain.toSerializable(), out) }
         }.onFailure { Log.e(TAG, "Could not keep the brain before migration $toSchema", it) }
     }
 
@@ -662,7 +662,7 @@ internal class NeuroStorage(
                 if (text.isBlank()) continue
 
                 val data =
-                    Json { ignoreUnknownKeys = true }
+                    neuroReadJson
                         .decodeFromString<SerializableBrain>(text)
 
                 if (data.interactions > 0 ||

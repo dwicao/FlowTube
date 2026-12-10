@@ -10,6 +10,10 @@ import io.github.aedev.flow.data.engagement.FeedInvalidationBus
 import io.github.aedev.flow.data.local.AppDatabase
 import io.github.aedev.flow.data.profile.StoreScope
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -42,6 +46,8 @@ class SubscriptionRepository private constructor(
         private fun unsubscribedKey(channelId: String) = stringPreferencesKey("unsub_$channelId")
 
         private const val UNSUBSCRIBED_PREFIX = "unsub_"
+
+        private const val REPAIR_CONCURRENCY = 4
 
         private const val SUBSCRIPTIONS_ORDER_KEY = "subscriptions_order"
 
@@ -243,17 +249,33 @@ class SubscriptionRepository private constructor(
 
     suspend fun repairVideoThumbnailSubscriptions(fetchChannelThumbnail: suspend (String) -> String): Int {
         val subscriptions = getAllSubscriptions().first()
+        val damaged =
+            subscriptions.filter { ThumbnailUrlResolver.isUnusableChannelAvatar(it.channelThumbnail) }
+        // Bounded batches: sequential fetches held startup's network lane one 20 s timeout at a
+        // time; four at a time keeps the same ceiling without the serial wait, and one failed
+        // fetch no longer aborts the remaining repairs.
         val repairs =
-            subscriptions
-                .filter { ThumbnailUrlResolver.isUnusableChannelAvatar(it.channelThumbnail) }
-                .mapNotNull { subscription ->
-                    val avatar = fetchChannelThumbnail(subscription.channelId).trim()
-                    if (avatar.isNotEmpty() && !ThumbnailUrlResolver.isUnusableChannelAvatar(avatar)) {
-                        subscription.channelId to subscription.copy(channelThumbnail = avatar)
-                    } else {
-                        null
-                    }
-                }.toMap()
+            coroutineScope {
+                damaged
+                    .chunked(REPAIR_CONCURRENCY)
+                    .flatMap { batch ->
+                        batch
+                            .map { subscription ->
+                                async(Dispatchers.IO) {
+                                    val avatar =
+                                        runCatching { fetchChannelThumbnail(subscription.channelId) }
+                                            .getOrDefault("")
+                                            .trim()
+                                    if (avatar.isNotEmpty() && !ThumbnailUrlResolver.isUnusableChannelAvatar(avatar)) {
+                                        subscription.channelId to subscription.copy(channelThumbnail = avatar)
+                                    } else {
+                                        null
+                                    }
+                                }
+                            }.awaitAll()
+                    }.filterNotNull()
+                    .toMap()
+            }
 
         if (repairs.isEmpty()) return 0
 

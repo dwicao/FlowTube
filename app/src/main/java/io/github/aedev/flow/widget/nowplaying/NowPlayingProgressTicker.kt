@@ -52,7 +52,14 @@ internal class NowPlayingProgressTicker(
         while (true) {
             delay(interval)
             awaitScreenOn()
-            if (isAppInFront()) continue
+            if (isAppInFront()) {
+                // Flow in front cannot show the widget, so rendering is skipped anyway; recheck
+                // at a slow cadence instead of waking every tick (2-10 s) just to skip again.
+                // Progress is computed from the snapshot timestamps, so the first tick after
+                // leaving always lands on the correct position.
+                delay(FRONT_RECHECK_MS)
+                continue
+            }
             val now = SystemClock.elapsedRealtime()
             clockState.value = now
             NowPlayingWidget().updateAll(context)
@@ -109,5 +116,6 @@ internal class NowPlayingProgressTicker(
         private const val TICKS_PER_TRACK = 100
         private const val MIN_TICK_MS = 2_000L
         private const val MAX_TICK_MS = 10_000L
+        private const val FRONT_RECHECK_MS = 30_000L
     }
 }

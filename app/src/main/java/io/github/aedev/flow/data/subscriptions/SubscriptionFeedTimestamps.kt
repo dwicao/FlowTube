@@ -51,10 +51,13 @@ object SubscriptionFeedTimestamps {
         return true
     }
 
+    private val FRESH_UPLOAD_TEXT_REGEX =
+        Regex("""\d+\s*(s|sec|secs|second|seconds|m|min|mins|minute|minutes|h|hr|hrs|hour|hours)(\s+ago)?""")
+
     fun isUnstableFreshUploadText(value: String): Boolean {
         val text = StreamedUploadDate.unmarked(value).lowercase()
         if (text.isBlank() || text == "unknown" || text == "just now" || text == "today") return true
-        return text.matches(Regex("""\d+\s*(s|sec|secs|second|seconds|m|min|mins|minute|minutes|h|hr|hrs|hour|hours)(\s+ago)?"""))
+        return text.matches(FRESH_UPLOAD_TEXT_REGEX)
     }
 
     fun parseRelativeTime(

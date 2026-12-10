@@ -131,17 +131,18 @@ class MainActivity : ComponentActivity() {
 
     private fun lifecyclePlaybackSnapshot(): String {
         val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
+        // Peek only: lifecycle logging must never build the player graph in a process that never played.
         val playerManager =
             io.github.aedev.flow.player.EnhancedPlayerManager
-                .getInstance()
-        val playerState = playerManager.playerState.value
-        val player = playerManager.getPlayer()
+                .peekInstance()
+        val playerState = playerManager?.playerState?.value
+        val player = playerManager?.getPlayer()
         return "interactive=${powerManager?.isInteractive} lifecycle=${lifecycle.currentState} " +
             "pip=$isInPictureInPictureMode pendingAutoPip=$pendingAutoPip " +
             "bgPref=${lifecyclePlaybackPreferences.settings.backgroundPlayEnabled} " +
             "shortsBgPref=${lifecyclePlaybackPreferences.settings.shortsBackgroundPlay} " +
             "explicitBg=${GlobalPlayerState.isExplicitBackgroundPlaybackActive.value} " +
-            "video=${playerState.currentVideoId} exo=${videoPlaybackStateName(player?.playbackState)} " +
+            "video=${playerState?.currentVideoId} exo=${videoPlaybackStateName(player?.playbackState)} " +
             "pwr=${player?.playWhenReady} playing=${player?.isPlaying} buffering=${playerState.isBuffering} " +
             "pos=${player?.currentPosition}/${player?.duration} idx=${player?.currentMediaItemIndex} count=${player?.mediaItemCount}"
     }
@@ -514,7 +515,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        videoPlayerManager.get().handleMemoryPressure(
+        // Peek only: a trim callback must not build the player graph just to find nothing to trim.
+        io.github.aedev.flow.player.EnhancedPlayerManager.peekInstance()?.handleMemoryPressure(
             trimLevel = level,
             videoVisible = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) || isInPictureInPictureMode,
         )

@@ -432,7 +432,9 @@ internal fun JsonObject.accessibilityLabel(): String? =
             ?.get("label")
             .stringOrNull()
 
-internal fun String.countTextFromAccessibilityLabel(): String = Regex("""[\d.,]+\s*[KkMmBb]?""").find(this)?.value?.trim() ?: this
+private val COUNT_TEXT_REGEX = Regex("""[\d.,]+\s*[KkMmBb]?""")
+
+internal fun String.countTextFromAccessibilityLabel(): String = COUNT_TEXT_REGEX.find(this)?.value?.trim() ?: this
 
 internal fun parseCount(element: JsonElement?): Int {
     val primitive = element as? JsonPrimitive

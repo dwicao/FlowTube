@@ -22,6 +22,19 @@ interface HomeFeedCacheDao {
     @Query(
         """
         SELECT * FROM home_feed_cache
+        WHERE bucket = :bucket AND expiresAt > :now AND videoId IN (:videoIds)
+        ORDER BY orderIndex ASC
+    """,
+    )
+    suspend fun getFreshBucketVideos(
+        bucket: String,
+        now: Long,
+        videoIds: List<String>,
+    ): List<HomeFeedCacheEntity>
+
+    @Query(
+        """
+        SELECT * FROM home_feed_cache
         WHERE bucket = 'RELATED' AND relatedSeedId = :seedId AND expiresAt > :now
         ORDER BY orderIndex ASC
     """,

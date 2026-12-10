@@ -40,11 +40,22 @@ class HomeFeedCacheRepository(
 ) {
     private val dao = AppDatabase.profile(context).homeFeedCacheDao()
 
+    @Volatile
+    private var lastExpiredCleanupMs = 0L
+
+    // Expiry is housekeeping, not a read path: a DELETE on every load re-wrote the cache file (and
+    // invalidated its observers) on every read for rows that expire hourly at most.
+    private suspend fun maybeDeleteExpired(now: Long) {
+        if (now - lastExpiredCleanupMs < EXPIRED_CLEANUP_INTERVAL_MS) return
+        lastExpiredCleanupMs = now
+        dao.deleteExpired(now)
+    }
+
     suspend fun loadLastFeed(
         filters: HomeFeedCacheFilters,
         now: Long = System.currentTimeMillis(),
     ): List<Video> {
-        dao.deleteExpired(now)
+        maybeDeleteExpired(now)
         return filterCachedHomeVideos(
             dao.getFreshBucket(BUCKET_LAST_FEED, now).map { it.toCachedHomeVideo() },
             filters,
@@ -76,7 +87,7 @@ class HomeFeedCacheRepository(
         maxRelated: Int = 4,
         maxDiscovery: Int = 4,
     ): List<CachedHomeVideo> {
-        dao.deleteExpired(now)
+        maybeDeleteExpired(now)
         val freshReserve =
             dao
                 .getFreshReserve(now, RESERVE_CAP)
@@ -116,7 +127,7 @@ class HomeFeedCacheRepository(
         filters: HomeFeedCacheFilters,
         now: Long = System.currentTimeMillis(),
     ): List<Video> {
-        dao.deleteExpired(now)
+        maybeDeleteExpired(now)
         return filterCachedHomeVideos(
             dao.getFreshRelated(seedId, now).map { it.toCachedHomeVideo() },
             filters,
@@ -155,10 +166,9 @@ class HomeFeedCacheRepository(
         now: Long = System.currentTimeMillis(),
     ): Map<String, Video> {
         if (ids.isEmpty()) return emptyMap()
-        val wanted = ids.toHashSet()
-        return dao
-            .getFreshBucket(BUCKET_VIDEO_META, now)
-            .filter { it.videoId in wanted }
+        return ids
+            .chunked(METADATA_ID_CHUNK)
+            .flatMap { dao.getFreshBucketVideos(BUCKET_VIDEO_META, now, it) }
             .associate { it.videoId to it.toCachedHomeVideo().video }
     }
 
@@ -223,7 +233,7 @@ class HomeFeedCacheRepository(
         filters: HomeFeedCacheFilters,
         now: Long = System.currentTimeMillis(),
     ): List<CachedHomeVideo> {
-        dao.deleteExpired(now)
+        maybeDeleteExpired(now)
         return filterCachedHomeVideos(dao.getFreshBucket(BUCKET_SHORTS_RESERVE, now).map { it.toCachedHomeVideo() }, filters)
     }
 
@@ -320,6 +330,8 @@ class HomeFeedCacheRepository(
         private const val BUCKET_VIDEO_META = "VIDEO_META"
         private const val VIDEO_META_CAP = 600
         private const val VIDEO_META_TTL_MS = 7L * 24L * 60L * 60L * 1000L
+        private const val EXPIRED_CLEANUP_INTERVAL_MS = 3_600_000L
+        private const val METADATA_ID_CHUNK = 500
 
         private const val LAST_FEED_CAP = 60
         private const val RESERVE_CAP = 200

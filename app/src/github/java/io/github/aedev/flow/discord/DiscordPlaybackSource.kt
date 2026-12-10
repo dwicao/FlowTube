@@ -8,17 +8,21 @@ import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.shorts.ShortsPlayerPool
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.isActive
 
-@OptIn(UnstableApi::class)
+@OptIn(UnstableApi::class, ExperimentalCoroutinesApi::class)
 class DiscordPlaybackSource(
     private val videoManager: EnhancedPlayerManager = EnhancedPlayerManager.getInstance(),
     private val shortsPool: ShortsPlayerPool = ShortsPlayerPool.getInstance(),
@@ -101,7 +105,22 @@ class DiscordPlaybackSource(
         )
     }
 
+    // The 5 s position sample is pure waste while nothing plays (paused or screen off): the
+    // presence snapshot only changes when a player state does, and those flows are already
+    // merged above, so play/pause transitions still emit immediately. Gate the ticker on any
+    // player playing. Shorts expose no playing StateFlow here, so a current short keeps the
+    // ticker; the gate itself reads only StateFlow values, keeping every Media3 read upstream
+    // on the main dispatcher (see discordPlaybackSnapshotFlow).
     private fun ticker(): Flow<Unit> =
+        combine(
+            videoManager.playerState,
+            EnhancedMusicPlayerManager.playerState,
+            shortsPool.currentVideo,
+        ) { video, music, short -> video.isPlaying || music.isPlaying || short != null }
+            .distinctUntilChanged()
+            .flatMapLatest { playing -> if (playing) tickerFlow() else emptyFlow() }
+
+    private fun tickerFlow(): Flow<Unit> =
         flow {
             while (currentCoroutineContext().isActive) {
                 emit(Unit)

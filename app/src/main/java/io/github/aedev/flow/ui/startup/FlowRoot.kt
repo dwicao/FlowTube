@@ -30,7 +30,6 @@ import io.github.aedev.flow.data.contentfilter.aislist.AiListRepository
 import io.github.aedev.flow.data.local.AppUiModePreferences
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.WatchProgressStore
-import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.repository.DeArrowRepository
 import io.github.aedev.flow.data.repository.OriginalTitleRepository
 import io.github.aedev.flow.platform.AppIconController
@@ -119,11 +118,6 @@ internal fun FlowRoot(
             }
         }
         return
-    }
-
-    // Initialize Flow Neuro Engine
-    LaunchedEffect(Unit) {
-        FlowNeuroEngine.initialize(applicationContext)
     }
 
     FlowTheme(theme) {

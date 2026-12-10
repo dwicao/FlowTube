@@ -170,12 +170,14 @@ fun VideoPlayerHost(
     val sponsorSkipBottomInset = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
 
     val updateBrightnessLevel =
-        brightnessLevelUpdater(
-            screenState = screenState,
-            playerPreferences = prefs.preferences,
-            rememberBrightnessEnabled = prefs.rememberBrightnessEnabled,
-            scope = scope,
-        )
+        remember(screenState, prefs.preferences, prefs.rememberBrightnessEnabled, scope) {
+            brightnessLevelUpdater(
+                screenState = screenState,
+                playerPreferences = prefs.preferences,
+                rememberBrightnessEnabled = prefs.rememberBrightnessEnabled,
+                scope = scope,
+            )
+        }
 
     PhoneLandscapeFullscreenEffect(
         isLandscape = isLandscape,

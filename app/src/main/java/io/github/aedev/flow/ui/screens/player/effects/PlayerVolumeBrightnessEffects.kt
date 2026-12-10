@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.screens.player.effects
 
 import android.content.Context
 import android.media.AudioManager
+import android.os.SystemClock
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -14,6 +15,8 @@ import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.PlayerHardwareController
 import io.github.aedev.flow.ui.screens.player.state.PlayerScreenState
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 data class AudioSystemInfo(
@@ -107,12 +110,56 @@ internal fun brightnessLevelUpdater(
     playerPreferences: PlayerPreferences,
     rememberBrightnessEnabled: Boolean,
     scope: CoroutineScope,
-): (Float) -> Unit =
-    { brightnessLevel ->
+): (Float) -> Unit {
+    val saver = BrightnessLevelSaver(scope, playerPreferences)
+    return { brightnessLevel ->
         screenState.brightnessLevel = brightnessLevel
-        if (rememberBrightnessEnabled) {
-            scope.launch {
-                playerPreferences.setRememberedBrightnessLevel(brightnessLevel)
+        if (rememberBrightnessEnabled) saver.save(brightnessLevel)
+    }
+}
+
+/**
+ * Coalesces brightness persistence: a drag fires per pointer event, and every call used to rewrite
+ * the whole preferences file. Saves the leading value at once, then the latest value at most every
+ * [SAVE_INTERVAL_MS] while the drag continues (trailing save included, so the resting level sticks).
+ */
+private class BrightnessLevelSaver(
+    private val scope: CoroutineScope,
+    private val playerPreferences: PlayerPreferences,
+) {
+    private val lock = Any()
+    private var job: Job? = null
+    private var lastSaveMs = 0L
+    private var pendingLevel: Float? = null
+
+    fun save(level: Float) {
+        synchronized(lock) {
+            pendingLevel = level
+            if (job?.isActive != true) {
+                job = scope.launch { drainLoop() }
             }
         }
     }
+
+    private suspend fun drainLoop() {
+        while (true) {
+            val waitMs =
+                synchronized(lock) {
+                    (lastSaveMs + SAVE_INTERVAL_MS - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
+                }
+            if (waitMs > 0L) delay(waitMs)
+            val toSave =
+                synchronized(lock) {
+                    val level = pendingLevel
+                    pendingLevel = null
+                    if (level != null) lastSaveMs = SystemClock.elapsedRealtime()
+                    level
+                } ?: break
+            playerPreferences.setRememberedBrightnessLevel(toSave)
+        }
+    }
+
+    private companion object {
+        const val SAVE_INTERVAL_MS = 250L
+    }
+}
