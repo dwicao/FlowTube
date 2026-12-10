@@ -86,9 +86,18 @@ def apk_locales(apk: pathlib.Path) -> set:
 
 
 def app_locales() -> set:
-    """The languages the app is translated into: every values-* folder Weblate writes a strings.xml to."""
+    """The languages the app is translated into: every values-* folder whose strings.xml carries entries.
+
+    Mirrors translatedLocaleQualifiers() in app/build.gradle.kts: Weblate creates the folder before
+    the first translated string lands, and an empty file ships no resources, so it cannot be
+    expected in resources.arsc (or/ro sat empty while listed here).
+    """
     folders = (REPOSITORY / "app" / "src" / "main" / "res").glob("values-*/strings.xml")
-    return {path.parent.name.removeprefix("values-") for path in folders}
+    return {
+        path.parent.name.removeprefix("values-")
+        for path in folders
+        if "<string " in path.read_text() or "<plurals" in path.read_text()
+    }
 
 
 def facts(apk: pathlib.Path) -> dict:
