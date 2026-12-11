@@ -1,3 +1,15 @@
+# Flow v3.0.7
+
+**Release date:** 2026-12-11
+**Status:** Stable
+
+## Highlights
+
+- Playback on flagged networks: HTTP 403/429 refusals now read as bot walls and rate limits, so the session reset and the right error apply instead of a generic failure
+- Switching proxy or VPN now resets the YouTube visitor session minted under the old route
+- Music playback names bot walls and sign-in walls instead of retrying silently
+- New DNS settings: system DNS, DNS over HTTPS (Cloudflare, Google or Quad9), or DNS over Oblivious HTTP; encrypted DNS failures fall back to the system DNS
+
 # Flow v3.0.6
 
 **Release date:** 2026-12-11
