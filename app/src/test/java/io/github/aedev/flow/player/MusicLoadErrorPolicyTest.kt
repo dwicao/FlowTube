@@ -63,14 +63,14 @@ class MusicLoadErrorPolicyTest {
     }
 
     @Test
-    fun `a song refused to this viewer is not retried, a wall still is`() {
+    fun `a song refused to this viewer or walled is not retried`() {
         val region = IOException("refused", PlaybackBlockedException(PlaybackBlock.REGION))
         val wall = IOException("refused", PlaybackBlockedException(PlaybackBlock.BOT_WALL))
 
         assertThat(MusicLoadErrorPolicy.viewerBlockOf(region)).isEqualTo(PlaybackBlock.REGION)
         assertThat(MusicLoadErrorPolicy.isUnretryableResolve(region)).isTrue()
-        assertThat(MusicLoadErrorPolicy.viewerBlockOf(wall)).isNull()
-        assertThat(MusicLoadErrorPolicy.isUnretryableResolve(wall)).isFalse()
+        assertThat(MusicLoadErrorPolicy.viewerBlockOf(wall)).isEqualTo(PlaybackBlock.BOT_WALL)
+        assertThat(MusicLoadErrorPolicy.isUnretryableResolve(wall)).isTrue()
         assertThat(MusicLoadErrorPolicy.isUnavailable(region)).isFalse()
     }
 }

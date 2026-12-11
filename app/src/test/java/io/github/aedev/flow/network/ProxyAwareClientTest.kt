@@ -13,7 +13,9 @@ import java.util.concurrent.TimeUnit
 /** One client per proxy setting: built once, rebuilt only when the proxy changes. */
 class ProxyAwareClientTest {
     @After
-    fun reset() = AppProxyManager.update(AppProxyConfig())
+    fun reset() {
+        AppProxyManager.update(AppProxyConfig())
+    }
 
     @Test
     fun `the same client serves every call while the proxy is unchanged`() {

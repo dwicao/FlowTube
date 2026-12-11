@@ -27,6 +27,7 @@ internal object DnsWire {
         val questionSize = labels.sumOf { it.length + 1 } + 1 + 4
         val query = ByteArray(HEADER_SIZE + questionSize)
         var pos = 0
+
         fun u16(value: Int) {
             query[pos++] = (value shr 8).toByte()
             query[pos++] = value.toByte()
@@ -59,12 +60,20 @@ internal object DnsWire {
             if (bytes.size < HEADER_SIZE) {
                 null
             } else {
+                fun u16At(offset: Int): Int = ((bytes[offset].toInt() and 0xFF) shl 8) or (bytes[offset + 1].toInt() and 0xFF)
+
+                val questions = u16At(4)
+                val answers = u16At(6)
+                val authority = u16At(8)
+                val additional = u16At(10)
                 var pos = HEADER_SIZE
+
                 fun u16(): Int {
-                    val value = ((bytes[pos].toInt() and 0xFF) shl 8) or (bytes[pos + 1].toInt() and 0xFF)
+                    val value = u16At(pos)
                     pos += 2
                     return value
                 }
+
                 fun u32(): Long {
                     var value = 0L
                     repeat(4) {
@@ -73,24 +82,26 @@ internal object DnsWire {
                     }
                     return value
                 }
+
                 fun skipName() {
                     while (true) {
                         val length = bytes[pos].toInt() and 0xFF
                         pos++
                         when {
-                            length == 0 -> return
+                            length == 0 -> {
+                                return
+                            }
+
                             length and 0xC0 == 0xC0 -> {
                                 pos++
                                 return
                             }
+
                             else -> pos += length
                         }
                     }
                 }
-                val questions = u16()
-                val answers = u16()
-                val authority = u16()
-                val additional = u16()
+
                 repeat(questions) {
                     skipName()
                     pos += 4

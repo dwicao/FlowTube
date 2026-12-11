@@ -20,7 +20,9 @@ import kotlin.concurrent.thread
  */
 class SocksProxyAuthTest {
     @After
-    fun reset() = AppProxyManager.update(AppProxyConfig())
+    fun reset() {
+        AppProxyManager.update(AppProxyConfig())
+    }
 
     @Test
     fun `a live client signs in to a socks5 proxy`() {

@@ -14,7 +14,9 @@ import java.net.URI
  */
 class AppProxySelectorTest {
     @After
-    fun reset() = AppProxyManager.update(AppProxyConfig())
+    fun reset() {
+        AppProxyManager.update(AppProxyConfig())
+    }
 
     private fun enable() = AppProxyManager.update(AppProxyConfig(enabled = true, host = "proxy.example.test", port = 3128))
 
