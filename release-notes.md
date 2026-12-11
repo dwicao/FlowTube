@@ -1,3 +1,15 @@
+# Flow v3.0.6
+
+**Release date:** 2026-12-11
+**Status:** Stable
+
+## Highlights
+
+- Performance pass from a full-project audit: calmer playback recovery, download and background cadence, so flaky networks and long sessions use less battery
+- Smoother scrolling and animations in music lists, the queue sheet and lyrics, especially on large libraries
+- Search suggestions and feed metadata reuse recent results instead of refetching them
+- Large-screen and Samsung DeX optimizations carry over from v3.0.5
+
 # Flow v3.0.5
 
 **Release date:** 2026-11-16

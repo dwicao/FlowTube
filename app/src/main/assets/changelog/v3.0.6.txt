@@ -1,0 +1,9 @@
+FLOW CHANGE LOG
+VERSION: 3.0.6
+DATE: 2026-12-11
+STATUS: stable
+
+HIGHLIGHTS
+- Performance pass from a full-project audit: calmer playback recovery, download and background cadence, so flaky networks and long sessions use less battery
+- Smoother scrolling and animations in music lists, the queue sheet and lyrics, especially on large libraries
+- Search suggestions and feed metadata reuse recent results instead of refetching them
