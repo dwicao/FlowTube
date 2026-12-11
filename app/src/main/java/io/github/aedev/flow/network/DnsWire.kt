@@ -97,7 +97,9 @@ internal object DnsWire {
                                 return
                             }
 
-                            else -> pos += length
+                            else -> {
+                                pos += length
+                            }
                         }
                     }
                 }
