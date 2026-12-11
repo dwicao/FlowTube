@@ -265,4 +265,22 @@ class PlayabilityVerdictTest {
         assertThat(PlayabilityVerdict.refusalOf(listOf(privateVideo))?.kind).isEqualTo(RefusalKind.PRIVATE)
         assertThat(PlayabilityVerdict.refusalOf(listOf(signIn))).isNull()
     }
+
+    @Test
+    fun `http 403s from every client are a wall, fresh visitor or not`() {
+        val reasons = listOf("WEB: HTTP_403", "ANDROID_VR: HTTP_403")
+
+        assertThat(PlayabilityVerdict.everyClientWalled(reasons)).isTrue()
+        assertThat(PlayabilityVerdict.block(reasons)).isEqualTo(PlaybackBlock.BOT_WALL)
+        assertThat(PlayabilityVerdict.block(reasons, freshVisitorWalled = true)).isEqualTo(PlaybackBlock.NETWORK_WALL)
+        assertThat(PlayabilityVerdict.isGone(reasons)).isFalse()
+    }
+
+    @Test
+    fun `an http 429 is rate limited, not a wall or a removal`() {
+        val reason = "WEB: status=ERROR, reason=HTTP 429 try again later, details=yes"
+
+        assertThat(PlayabilityVerdict.block(listOf(reason))).isEqualTo(PlaybackBlock.RATE_LIMITED)
+        assertThat(PlayabilityVerdict.isGone(listOf(reason))).isFalse()
+    }
 }

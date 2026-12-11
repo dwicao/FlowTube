@@ -613,7 +613,7 @@ object InnerTubeVideoStreamExtractor {
                     val playerResponse = attempt?.getOrNull()
 
                     if (playerResponse == null) {
-                        failureReasons.add("${client.clientName}: timeout or null response")
+                        failureReasons.add("${client.clientName}: ${attempt?.exceptionOrNull().nullResponseReason()}")
                         PlayerDiagnostics.logWarning(
                             TAG,
                             "skip ${client.clientName} v${client.clientVersion}: null/timeout pot=${clientPoToken != null}",
@@ -827,22 +827,22 @@ object InnerTubeVideoStreamExtractor {
             }
             val sts = withTimeoutOrNull(SIGNATURE_TIMESTAMP_WAIT_MS) { CipherDeobfuscator.ensureSignatureTimestamp() }
 
-            val playerResponse =
+            val attempt =
                 withTimeoutOrNull(WEB_PLAYER_TIMEOUT_MS) {
-                    YouTube
-                        .playerWeb(
-                            videoId = videoId,
-                            signatureTimestamp = sts,
-                            poToken = poToken.playerRequestPoToken,
-                            visitorData = visitorData,
-                            locale = YouTubeLocale.EXTRACTION,
-                            cpn = cpn,
-                            reloadToken = reloadToken,
-                            client = liveClient,
-                        ).getOrNull()
+                    YouTube.playerWeb(
+                        videoId = videoId,
+                        signatureTimestamp = sts,
+                        poToken = poToken.playerRequestPoToken,
+                        visitorData = visitorData,
+                        locale = YouTubeLocale.EXTRACTION,
+                        cpn = cpn,
+                        reloadToken = reloadToken,
+                        client = liveClient,
+                    )
                 }
+            val playerResponse = attempt?.getOrNull()
             if (playerResponse == null) {
-                failureReasons.add("$label: timeout or null response")
+                failureReasons.add("$label: ${attempt?.exceptionOrNull().nullResponseReason()}")
                 Log.w(TAG, "$label+SABR: player request timeout/null")
                 return null
             }
@@ -1004,23 +1004,25 @@ object InnerTubeVideoStreamExtractor {
 
         for (client in LIVE_MANIFEST_CLIENTS) {
             try {
-                val playerResponse =
+                val attempt =
                     withTimeoutOrNull(PER_CLIENT_TIMEOUT_MS) {
-                        YouTube
-                            .player(
-                                videoId,
-                                client = client,
-                                signatureTimestamp = if (client.useSignatureTimestamp) sts else null,
-                                localeOverride = YouTubeLocale.EXTRACTION,
-                                apiUrl = YouTubeClient.API_URL_YOUTUBE,
-                            ).getOrNull()
+                        YouTube.player(
+                            videoId,
+                            client = client,
+                            signatureTimestamp = if (client.useSignatureTimestamp) sts else null,
+                            localeOverride = YouTubeLocale.EXTRACTION,
+                            apiUrl = YouTubeClient.API_URL_YOUTUBE,
+                        )
                     }
+                val playerResponse = attempt?.getOrNull()
                 if (playerResponse == null) {
-                    failureReasons.add("${client.clientName}(live): timeout or null response")
+                    failureReasons.add("${client.clientName}(live): ${attempt?.exceptionOrNull().nullResponseReason()}")
                     continue
                 }
                 if (playerResponse.playabilityStatus.status != "OK") {
-                    failureReasons.add("${client.clientName}(live): status=${playerResponse.playabilityStatus.status}")
+                    val refusal =
+                        PlayabilityVerdict.refusal(playerResponse.playabilityStatus, playerResponse.videoDetails != null)
+                    failureReasons.add("${client.clientName}(live): $refusal")
                     continue
                 }
                 playerResponse.toLiveResultOrNull(client)?.let {

@@ -1,6 +1,7 @@
 package io.github.aedev.flow.player.stream
 
 import io.github.aedev.flow.innertube.models.response.PlayerResponse
+import io.ktor.client.plugins.ResponseException
 import java.io.IOException
 
 private val StatusPattern = Regex("""status=(\w+)""")
@@ -21,6 +22,13 @@ private val NotAskedReason = Regex("""demoted|no visitorData|PoToken unavailable
 
 // A client that never answered cannot contradict a wall the others reported.
 private val NoAnswerReason = Regex("""timeout or null response|exception=""")
+
+/**
+ * Whether a failure reason describes a bot wall, in either of its two shapes: YouTube answered
+ * with a playability refusal ([BOT_WALL] tag), or with a bare HTTP 403 that never became JSON
+ * (`HTTP_403`, synthesized by the extractor from the request exception).
+ */
+private fun isWallReason(reason: String): Boolean = "BOT_WALL" in reason || "HTTP_403" in reason
 
 private val LabelServingClients = listOf("WEB", "MWEB", "TV_TIZEN")
 
@@ -113,7 +121,7 @@ private val CopyrightClaimant = Regex("""copyright removal request by (.+?)(?:, 
  */
 internal object PlayabilityVerdict {
     fun isGone(failureReasons: List<String>): Boolean {
-        if (failureReasons.any { "BOT_WALL" in it || "timeout" in it || "exception=" in it }) return false
+        if (failureReasons.any { isWallReason(it) || "timeout" in it || "exception=" in it }) return false
         val answered = failureReasons.filterNot { NotAskedReason.containsMatchIn(it) }
         return answered.isNotEmpty() && answered.all(::saysGone)
     }
@@ -144,7 +152,7 @@ internal object PlayabilityVerdict {
      * new id; youtube.com never says.
      */
     fun mayHaveMoved(failureReasons: List<String>): Boolean {
-        if (failureReasons.any { "BOT_WALL" in it || NoAnswerReason.containsMatchIn(it) }) return false
+        if (failureReasons.any { isWallReason(it) || NoAnswerReason.containsMatchIn(it) }) return false
         val answered = failureReasons.filterNot { NotAskedReason.containsMatchIn(it) }
         if (answered.isEmpty() || !answered.all(StatusPattern::containsMatchIn)) return false
         if (block(failureReasons) != null) return false
@@ -207,7 +215,7 @@ internal object PlayabilityVerdict {
     /** Every client that answered was bot-walled, so the refusal is about this viewer only. */
     fun everyClientWalled(failureReasons: List<String>): Boolean {
         val answered = failureReasons.filterNot { NotAskedReason.containsMatchIn(it) || NoAnswerReason.containsMatchIn(it) }
-        return answered.isNotEmpty() && answered.all { "BOT_WALL" in it }
+        return answered.isNotEmpty() && answered.all(::isWallReason)
     }
 
     /**
@@ -218,7 +226,7 @@ internal object PlayabilityVerdict {
      */
     fun wallExplains(failureReasons: List<String>): Boolean {
         if (everyClientWalled(failureReasons)) return true
-        val anyWalled = failureReasons.any { "BOT_WALL" in it }
+        val anyWalled = failureReasons.any(::isWallReason)
         return anyWalled &&
             failureReasons.any(::asksForSignIn) &&
             failureReasons.none { viewerBlock(it) != null } &&
@@ -275,3 +283,27 @@ internal object PlayabilityVerdict {
         return YouTubeRefusal(kind, claimant)
     }
 }
+
+/** The HTTP status a failed request carried, when YouTube answered with an HTTP error instead of a playability body. */
+internal fun Throwable?.youTubeHttpStatus(): Int? {
+    var cause: Throwable? = this
+    while (cause != null) {
+        if (cause is ResponseException) return cause.response.status.value
+        cause = cause.cause
+    }
+    return null
+}
+
+/**
+ * The failure reason for a `/player` attempt that produced no response. A bare HTTP 403 (the
+ * network-level refusal Ktor throws on instead of returning JSON) reads as a wall, so the
+ * extractor's fresh-visitor re-roll and the NETWORK_WALL verdict apply to it exactly as they do
+ * to a playability bot wall; a 429 reads as the rate limit its reason text already names.
+ */
+internal fun Throwable?.nullResponseReason(): String =
+    when (val status = youTubeHttpStatus()) {
+        403 -> "HTTP_403"
+        429 -> "status=ERROR, reason=HTTP 429 try again later, details=yes"
+        null -> "timeout or null response"
+        else -> "HTTP_$status"
+    }

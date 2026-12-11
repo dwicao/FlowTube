@@ -46,17 +46,19 @@ internal object TizenStreamResolver {
             timestamp.remoteMiss?.let {
                 PlayerDiagnostics.logWarning(TAG, "TV_TIZEN for $videoId asked with the local player's timestamp (latest-player $it)")
             }
-            val response =
+            val attempt =
                 withTimeoutOrNull(PLAYER_TIMEOUT_MS) {
-                    YouTube
-                        .player(
-                            videoId,
-                            client = YouTubeClient.TV_TIZEN,
-                            signatureTimestamp = timestamp.value,
-                            localeOverride = YouTubeLocale.EXTRACTION,
-                            apiUrl = YouTubeClient.API_URL_YOUTUBE,
-                        ).getOrNull()
-                } ?: return@withContext refuse("timeout or null response")
+                    YouTube.player(
+                        videoId,
+                        client = YouTubeClient.TV_TIZEN,
+                        signatureTimestamp = timestamp.value,
+                        localeOverride = YouTubeLocale.EXTRACTION,
+                        apiUrl = YouTubeClient.API_URL_YOUTUBE,
+                    )
+                }
+            val response =
+                attempt?.getOrNull()
+                    ?: return@withContext refuse(attempt?.exceptionOrNull().nullResponseReason())
             val answeredAtMs = SystemClock.elapsedRealtime()
             if (LiveDetectionRules.refusedBroadcast(response.playabilityStatus.status, response.videoDetails?.isLive)) {
                 liveDetected?.set(0, true)
