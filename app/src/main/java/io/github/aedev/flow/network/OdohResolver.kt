@@ -115,7 +115,7 @@ internal class OdohResolver(
         }
     }
 
-    private data class OdohConfig(
+    internal data class OdohConfig(
         val keyId: ByteArray,
         val publicKey: ByteArray,
     )

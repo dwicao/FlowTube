@@ -53,11 +53,15 @@ object AppDns : Dns {
 
     private fun resolverFor(config: DnsConfig): HostResolver? =
         when (config.mode) {
-            DnsMode.SYSTEM -> null
+            DnsMode.SYSTEM -> {
+                null
+            }
+
             DnsMode.DOH -> {
                 val resolver = DohResolver(config.dohEndpoint)
                 HostResolver { host -> resolver.lookup(host) }
             }
+
             DnsMode.ODOH -> {
                 val resolver = OdohResolver(config.odohTarget, config.odohProxy)
                 HostResolver { host -> resolver.lookup(host) }
