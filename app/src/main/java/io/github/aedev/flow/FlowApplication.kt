@@ -257,6 +257,20 @@ class FlowApplication :
         }
 
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            var firstVpnState = true
+            vpnStateMonitor.vpnActive().collect {
+                // A VPN toggle (WARP on/off) changes the egress IP under the same visitor and
+                // tokens: minted on the old route, they re-wall through the new one. Reset once
+                // per toggle; the first emission is the state at launch, not a toggle.
+                if (firstVpnState) {
+                    firstVpnState = false
+                } else {
+                    ResetYouTubeSession().invoke()
+                }
+            }
+        }
+
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             playerPreferences.meteredWifiAsMobile.distinctUntilChanged().collect(NetworkState::setMeteredWifiIsMobile)
         }
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {

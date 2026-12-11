@@ -119,16 +119,19 @@ internal object DnsWire {
                     val rdata = bytes.copyOfRange(pos, pos + rdLength)
                     pos += rdLength
                     when (type) {
-                        TYPE_A ->
+                        TYPE_A -> {
                             if (rdLength == 4) {
                                 addresses += Inet4Address.getByAddress(rdata)
                                 minTtl = minOf(minTtl, ttl)
                             }
-                        TYPE_AAAA ->
+                        }
+
+                        TYPE_AAAA -> {
                             if (rdLength == 16) {
                                 addresses += Inet6Address.getByAddress(rdata)
                                 minTtl = minOf(minTtl, ttl)
                             }
+                        }
                     }
                 }
                 if (addresses.isEmpty()) {
