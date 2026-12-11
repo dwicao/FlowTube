@@ -80,9 +80,18 @@ jobs:
           --build-cache --stacktrace
 
   tests:
-    name: Unit tests
+    name: Unit tests (${{ matrix.flavor }})
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    # The two flavors run the shared suite against different BuildConfig flags; as sequential
+    # tasks in one leg they doubled this job past every other job's wall time. Parallel legs
+    # keep the same coverage at roughly the single-flavor cost.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - flavor: Github
+          - flavor: Foss
 
     steps:
       - name: Checkout code
@@ -108,16 +117,23 @@ jobs:
       # Instrumentation tests are not executed in CI, but they must still
       # compile: breakage here otherwise lands on main unnoticed.
       - name: Run unit tests and compile instrumentation tests
+        if: ${{ matrix.flavor == 'Github' }}
         run: >
-          ./gradlew :app:testGithubDebugUnitTest :app:testFossDebugUnitTest
+          ./gradlew :app:testGithubDebugUnitTest
           :app:compileGithubDebugAndroidTestKotlin
+          --build-cache --stacktrace
+
+      - name: Run unit tests
+        if: ${{ matrix.flavor == 'Foss' }}
+        run: >
+          ./gradlew :app:testFossDebugUnitTest
           --build-cache --stacktrace
 
       - name: Upload unit test reports
         if: ${{ failure() }}
         uses: actions/upload-artifact@v7
         with:
-          name: unit-test-reports
+          name: unit-test-reports-${{ matrix.flavor }}
           path: app/build/reports/tests/
           if-no-files-found: ignore
           retention-days: 7
