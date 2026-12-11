@@ -7,6 +7,8 @@ import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.StreamClient
 import io.github.aedev.flow.network.AppProxyConfig
 import io.github.aedev.flow.network.AppProxyType
+import io.github.aedev.flow.network.DnsConfig
+import io.github.aedev.flow.network.DnsMode
 import io.github.aedev.flow.network.VpnStateMonitor
 import io.github.aedev.flow.ui.screens.settings.SettingsViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -102,6 +104,12 @@ class NetworkSettingsViewModel
         val streamClient = preferences.streamClient.asState(StreamClient.AUTOMATIC)
 
         fun setStreamClient(client: StreamClient) = write { preferences.setStreamClient(client) }
+
+        val dnsConfig = preferences.dnsConfig.asState(DnsConfig())
+
+        fun setDnsMode(mode: DnsMode) = write { preferences.setDnsConfig(dnsConfig.value.copy(mode = mode)) }
+
+        fun setDohEndpoint(endpoint: String) = write { preferences.setDnsConfig(dnsConfig.value.copy(dohEndpoint = endpoint)) }
 
         fun edit(transform: (ProxyDraft) -> ProxyDraft) = _draft.update { it?.let(transform) }
 

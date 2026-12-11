@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import io.github.aedev.flow.network.AppDns
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.InputStream
@@ -74,6 +75,7 @@ class StreamProxyServer private constructor() {
             .readTimeout(30, TimeUnit.SECONDS)
             .followRedirects(true)
             .followSslRedirects(true)
+            .dns(AppDns)
             .build()
 
     private var serverSocket: ServerSocket? = null

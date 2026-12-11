@@ -27,6 +27,7 @@ import io.github.aedev.flow.player.analytics.VideoStartupTrace
 import io.github.aedev.flow.player.cache.PlayerCacheManager
 import io.github.aedev.flow.player.config.PlayerConfig
 import io.github.aedev.flow.player.datasource.PlatformCaptionTransport
+import io.github.aedev.flow.player.datasource.YouTubeHttpDataSource
 import io.github.aedev.flow.player.renderer.subtitle.Srv3SubtitleParser
 import io.github.aedev.flow.player.resolver.VideoPlaybackResolver
 import io.github.aedev.flow.player.sabr.integration.SabrMediaSourceFactory
@@ -160,7 +161,7 @@ class MediaLoader(
                 val ctx = context ?: throw IllegalStateException("Context not initialized")
                 val dataSourceFactory =
                     cacheManager?.getDataSourceFactory()
-                        ?: DefaultDataSource.Factory(ctx)
+                        ?: DefaultDataSource.Factory(ctx, YouTubeHttpDataSource.Factory())
 
                 if (!audioOnly && surfaceManager?.isSurfaceReady != true && localFilePath == null) {
                     Log.w(TAG, "Surface not ready yet, preparing media and waiting for attach")
@@ -239,7 +240,7 @@ class MediaLoader(
         adaptiveLadder: List<VideoStream> = emptyList(),
     ): MediaSource? {
         val ctx = context ?: return null
-        val dataSourceFactory = cacheManager?.getDataSourceFactory() ?: DefaultDataSource.Factory(ctx)
+        val dataSourceFactory = cacheManager?.getDataSourceFactory() ?: DefaultDataSource.Factory(ctx, YouTubeHttpDataSource.Factory())
         return try {
             createMediaSource(
                 context = ctx,

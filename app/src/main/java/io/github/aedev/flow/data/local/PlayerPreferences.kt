@@ -23,6 +23,8 @@ import io.github.aedev.flow.data.video.downloader.work.RetagResult
 import io.github.aedev.flow.data.video.storage.DownloadLocation
 import io.github.aedev.flow.network.AppProxyConfig
 import io.github.aedev.flow.network.AppProxyType
+import io.github.aedev.flow.network.DnsConfig
+import io.github.aedev.flow.network.DnsMode
 import io.github.aedev.flow.notification.UpcomingReminder
 import io.github.aedev.flow.player.stream.CaptionTrackResolver
 import io.github.aedev.flow.ui.components.videoplayer.subtitle.SubtitleEdgeType
@@ -571,6 +573,10 @@ class PlayerPreferences(
         val PROXY_USERNAME = device(stringPreferencesKey("proxy_username"))
         val PROXY_PASSWORD = device(stringPreferencesKey("proxy_password"))
         val PROXY_BYPASS_ON_VPN = device(booleanPreferencesKey("proxy_bypass_on_vpn"))
+        val DNS_MODE = device(stringPreferencesKey("dns_mode"))
+        val DNS_DOH_ENDPOINT = device(stringPreferencesKey("dns_doh_endpoint"))
+        val DNS_ODOH_TARGET = device(stringPreferencesKey("dns_odoh_target"))
+        val DNS_ODOH_PROXY = device(stringPreferencesKey("dns_odoh_proxy"))
         val SURFACE_READY_TIMEOUT_MS = device(longPreferencesKey("surface_ready_timeout_ms"))
 
         // Audio track preference
@@ -5536,6 +5542,28 @@ class PlayerPreferences(
             } else {
                 preferences[DeviceKeys.PROXY_PASSWORD] = sealed
             }
+        }
+    }
+
+    val dnsConfig: Flow<DnsConfig> =
+        context.devicePreferencesDataStore.data
+            .map { preferences ->
+                DnsConfig(
+                    mode = DnsMode.fromStorageValue(preferences[DeviceKeys.DNS_MODE]),
+                    dohEndpoint = preferences[DeviceKeys.DNS_DOH_ENDPOINT].orEmpty(),
+                    odohTarget = preferences[DeviceKeys.DNS_ODOH_TARGET].orEmpty(),
+                    odohProxy = preferences[DeviceKeys.DNS_ODOH_PROXY].orEmpty(),
+                ).normalized()
+            }.distinctUntilChanged()
+            .flowOn(Dispatchers.IO)
+
+    suspend fun setDnsConfig(config: DnsConfig) {
+        val normalized = config.normalized()
+        context.devicePreferencesDataStore.edit { preferences ->
+            preferences[DeviceKeys.DNS_MODE] = normalized.mode.storageValue
+            preferences[DeviceKeys.DNS_DOH_ENDPOINT] = normalized.dohEndpoint
+            preferences[DeviceKeys.DNS_ODOH_TARGET] = normalized.odohTarget
+            preferences[DeviceKeys.DNS_ODOH_PROXY] = normalized.odohProxy
         }
     }
 

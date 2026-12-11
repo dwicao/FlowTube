@@ -160,7 +160,8 @@ class PlayerFactory {
         bandwidthMeter: BandwidthMeter,
         dataSourceFactory: DataSource.Factory?,
     ): ExoPlayer {
-        val factory = dataSourceFactory ?: DefaultDataSource.Factory(context)
+        val factory =
+            dataSourceFactory ?: DefaultDataSource.Factory(context, io.github.aedev.flow.player.datasource.YouTubeHttpDataSource.Factory())
         val prefs = ensurePrefs(context)
 
         return ExoPlayer

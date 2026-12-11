@@ -1,5 +1,6 @@
 package io.github.aedev.flow.sync2.store
 
+import io.github.aedev.flow.network.AppDns
 import io.github.aedev.flow.sync.qr.LocalNetworkAddress
 import okhttp3.Dns
 import okhttp3.HttpUrl
@@ -40,6 +41,7 @@ internal fun storeClient(base: HttpUrl): OkHttpClient {
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
             .callTimeout(60, TimeUnit.SECONDS)
+            .dns(AppDns)
     when {
         base.isHttps -> Unit
         LocalNetworkAddress.isLocal(base.host) -> Unit

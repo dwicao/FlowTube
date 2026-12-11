@@ -30,6 +30,7 @@ import io.github.aedev.flow.discord.DiscordPresenceRuntime
 import io.github.aedev.flow.innertube.ChannelBrowseCache
 import io.github.aedev.flow.innertube.InnerTubeBodyGate
 import io.github.aedev.flow.innertube.YouTube
+import io.github.aedev.flow.network.AppDns
 import io.github.aedev.flow.network.AppProxyManager
 import io.github.aedev.flow.network.VpnStateMonitor
 import io.github.aedev.flow.notification.AutoBackupWorker
@@ -42,6 +43,7 @@ import io.github.aedev.flow.platform.memory.HeapSampler
 import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.PlaybackShutdown
 import io.github.aedev.flow.player.SleepTimerManager
+import io.github.aedev.flow.player.stream.ResetYouTubeSession
 import io.github.aedev.flow.player.stream.StreamClientChoice
 import io.github.aedev.flow.sync2.service.LinkedCatchUp
 import io.github.aedev.flow.sync2.service.LinkedForeground
@@ -231,6 +233,7 @@ class FlowApplication :
         val warmups = StartupWarmups(this)
         warmups.startWithFirstActivity()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            var firstProxyApply = true
             playerPreferences.proxyConfig
                 .distinctUntilChanged()
                 .flatMapLatest { config ->
@@ -240,9 +243,17 @@ class FlowApplication :
                         flowOf(config to false)
                     }
                 }.collectLatest { (proxyConfig, vpnActive) ->
-                    applyProxyConfig(proxyConfig, vpnActive)
+                    // The first emission applies the persisted route; only a later change is a new
+                    // egress the identity minted under the old route must not follow through.
+                    val resetIdentity = !firstProxyApply
+                    firstProxyApply = false
+                    applyProxyConfig(proxyConfig, vpnActive, resetIdentity)
                     warmups.onProxyApplied()
                 }
+        }
+
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            playerPreferences.dnsConfig.collect { AppDns.update(it) }
         }
 
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
@@ -309,10 +320,16 @@ class FlowApplication :
     private fun applyProxyConfig(
         config: io.github.aedev.flow.network.AppProxyConfig,
         vpnActive: Boolean,
+        resetIdentity: Boolean,
     ) {
-        AppProxyManager.update(config, vpnActive)
+        val changed = AppProxyManager.update(config, vpnActive)
         YouTube.proxy = AppProxyManager.currentProxy()
         YouTube.proxyAuth = AppProxyManager.currentHttpProxyAuthorizationHeader()
+        if (changed && resetIdentity) {
+            // A proxy/VPN switch changes the egress IP: the visitor, client demotions and attested
+            // page tokens minted under the old IP would simply re-wall through the new route.
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { ResetYouTubeSession().invoke() }
+        }
     }
 
     override fun onTerminate() {

@@ -42,6 +42,12 @@ internal object NetworkIndex {
             R.string.settings_section_stream_client,
             keywords = R.string.settings_keywords_stream_client,
         )
+    val dnsMode = entry("dns_mode", R.string.dns_settings_mode, R.string.dns_settings_title)
+    val dnsEndpoint = entry("dns_endpoint", R.string.dns_settings_endpoint, R.string.dns_settings_title)
 
-    val all = listOf(enabled, type, bypassOnVpn, host, port, username, password, streamClient)
+    /** A status row shown only in Oblivious DNS mode, so it is left out of search. */
+    val dnsOdoh =
+        entry("dns_odoh", R.string.dns_settings_odoh_title, R.string.dns_settings_title, R.string.dns_settings_odoh_notice)
+
+    val all = listOf(enabled, type, bypassOnVpn, host, port, username, password, streamClient, dnsMode, dnsEndpoint, dnsOdoh)
 }

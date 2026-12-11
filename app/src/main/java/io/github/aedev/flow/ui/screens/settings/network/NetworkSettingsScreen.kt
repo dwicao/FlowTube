@@ -39,6 +39,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.network.AppProxyType
+import io.github.aedev.flow.network.DnsConfig
+import io.github.aedev.flow.network.DnsMode
 import io.github.aedev.flow.ui.components.settings.SettingEntry
 import io.github.aedev.flow.ui.components.settings.SettingsGroupScope
 import io.github.aedev.flow.ui.components.settings.SettingsPage
@@ -66,6 +68,12 @@ internal fun NetworkSettingsScreen(
     val streamClient by viewModel.streamClient.collectAsStateWithLifecycle()
     var pickingStreamClient by rememberSaveable { mutableStateOf(false) }
     val streamClientLabel = stringResource(streamClient.label)
+    val dnsConfig by viewModel.dnsConfig.collectAsStateWithLifecycle()
+    var pickingDnsEndpoint by rememberSaveable { mutableStateOf(false) }
+    val dnsEndpointLabel =
+        stringResource(
+            DnsConfig.DOH_PRESETS.firstOrNull { it.url == dnsConfig.dohEndpoint }?.label ?: R.string.dns_endpoint_cloudflare,
+        )
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val savedMessage = stringResource(R.string.proxy_settings_saved)
@@ -74,6 +82,12 @@ internal fun NetworkSettingsScreen(
         listOf(
             FlowToggleOption(AppProxyType.HTTP, stringResource(R.string.proxy_type_http)),
             FlowToggleOption(AppProxyType.SOCKS5, stringResource(R.string.proxy_type_socks5)),
+        )
+    val dnsModes =
+        listOf(
+            FlowToggleOption(DnsMode.SYSTEM, stringResource(R.string.dns_mode_system)),
+            FlowToggleOption(DnsMode.DOH, stringResource(R.string.dns_mode_doh)),
+            FlowToggleOption(DnsMode.ODOH, stringResource(R.string.dns_mode_odoh)),
         )
     val hostError = stringResource(R.string.proxy_settings_invalid_host)
     val portError = stringResource(R.string.proxy_settings_invalid_port)
@@ -144,6 +158,15 @@ internal fun NetworkSettingsScreen(
         group(key = "network.streams", header = R.string.settings_section_stream_client, footer = R.string.settings_stream_client_footer) {
             nav(NetworkIndex.streamClient, value = streamClientLabel, showChevron = false, onClick = { pickingStreamClient = true })
         }
+        group(key = "network.dns", header = R.string.dns_settings_title, footer = R.string.dns_settings_footer) {
+            toggleGroup(NetworkIndex.dnsMode, dnsModes, dnsConfig.mode, viewModel::setDnsMode)
+            if (dnsConfig.mode == DnsMode.DOH) {
+                nav(NetworkIndex.dnsEndpoint, value = dnsEndpointLabel, showChevron = false, onClick = { pickingDnsEndpoint = true })
+            }
+            if (dnsConfig.mode == DnsMode.ODOH) {
+                info(NetworkIndex.dnsOdoh, value = null, icon = Icons.Outlined.Info)
+            }
+        }
     }
 
     if (pickingStreamClient) {
@@ -151,6 +174,14 @@ internal fun NetworkSettingsScreen(
             selected = streamClient,
             onSelect = viewModel::setStreamClient,
             onDismiss = { pickingStreamClient = false },
+        )
+    }
+
+    if (pickingDnsEndpoint) {
+        DnsEndpointDialog(
+            selected = dnsConfig.dohEndpoint,
+            onSelect = viewModel::setDohEndpoint,
+            onDismiss = { pickingDnsEndpoint = false },
         )
     }
 }
