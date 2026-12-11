@@ -19,8 +19,7 @@ internal class DnsAnswerCache {
 
     private val entries = ConcurrentHashMap<String, Entry>()
 
-    fun get(host: String): List<InetAddress>? =
-        entries[host]?.takeIf { System.currentTimeMillis() < it.expiresAtMs }?.addresses
+    fun get(host: String): List<InetAddress>? = entries[host]?.takeIf { System.currentTimeMillis() < it.expiresAtMs }?.addresses
 
     fun put(
         host: String,

@@ -143,8 +143,7 @@ internal class OdohResolver(
             return AsymmetricCipherKeyPair(private.generatePublicKey(), private)
         }
 
-        fun lengthPrefixed(bytes: ByteArray): ByteArray =
-            byteArrayOf((bytes.size shr 8).toByte(), bytes.size.toByte()) + bytes
+        fun lengthPrefixed(bytes: ByteArray): ByteArray = byteArrayOf((bytes.size shr 8).toByte(), bytes.size.toByte()) + bytes
 
         fun lengthPrefixedBytes(bytes: ByteArray): ByteArray {
             require(bytes.size >= 2)
@@ -164,6 +163,7 @@ internal class OdohResolver(
         /** The first advertised X25519/HKDF-SHA256/AES-128-GCM config in an ObliviousDoHConfigContents blob. */
         internal fun parseConfigContents(bytes: ByteArray): OdohConfig {
             var pos = 0
+
             fun u16(): Int {
                 val value = ((bytes[pos].toInt() and 0xFF) shl 8) or (bytes[pos + 1].toInt() and 0xFF)
                 pos += 2
