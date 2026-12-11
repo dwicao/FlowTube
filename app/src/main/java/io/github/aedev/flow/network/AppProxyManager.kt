@@ -105,7 +105,7 @@ object AppProxyManager {
     fun update(
         newConfig: AppProxyConfig,
         vpnActive: Boolean = false,
-    ) {
+    ): Boolean {
         val changed =
             synchronized(lock) {
                 val previous = config.signature()
@@ -116,6 +116,7 @@ object AppProxyManager {
         // A live client's pool is keyed by its selector, not the proxy the selector picks, so a
         // kept-alive connection would otherwise carry on through the previous route.
         if (changed) livePools.forEach { it.evictAll() }
+        return changed
     }
 
     fun currentConfig(): AppProxyConfig = config
@@ -128,6 +129,7 @@ object AppProxyManager {
 
     fun applyTo(builder: OkHttpClient.Builder): OkHttpClient.Builder {
         FlowRequestLog.install(builder)
+        builder.dns(AppDns)
         val activeConfig = config
         val proxy = activeConfig.toProxy() ?: return builder
         builder.proxy(proxy)
@@ -152,6 +154,7 @@ object AppProxyManager {
     fun buildLive(builder: OkHttpClient.Builder): OkHttpClient =
         FlowRequestLog
             .install(builder)
+            .dns(AppDns)
             .proxySelector(AppProxySelector)
             .proxyAuthenticator(AppProxyAuthenticator)
             .build()

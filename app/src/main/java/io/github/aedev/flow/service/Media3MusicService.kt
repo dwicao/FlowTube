@@ -1424,6 +1424,8 @@ class Media3MusicService : MediaLibraryService() {
             when (block) {
                 PlaybackBlock.REGION -> R.string.error_geo_restricted
                 PlaybackBlock.RATE_LIMITED -> R.string.music_playback_warning_rate_limited
+                PlaybackBlock.BOT_WALL, PlaybackBlock.NETWORK_WALL -> R.string.error_bot_wall
+                PlaybackBlock.LOGIN_REQUIRED -> R.string.error_login_required
                 else -> R.string.music_playback_warning_members_or_paid
             },
         )

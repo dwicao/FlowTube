@@ -99,6 +99,14 @@ internal class MusicLoadErrorPolicy(
 
         private val DeviceSchemes = setOf("file", "content", "android.resource")
 
-        private val ViewerBlocks = setOf(PlaybackBlock.REGION, PlaybackBlock.RATE_LIMITED, PlaybackBlock.MEMBERS_OR_PAID)
+        private val ViewerBlocks =
+            setOf(
+                PlaybackBlock.REGION,
+                PlaybackBlock.RATE_LIMITED,
+                PlaybackBlock.MEMBERS_OR_PAID,
+                PlaybackBlock.BOT_WALL,
+                PlaybackBlock.NETWORK_WALL,
+                PlaybackBlock.LOGIN_REQUIRED,
+            )
     }
 }

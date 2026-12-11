@@ -2,6 +2,7 @@ package io.github.aedev.flow.player.stream
 
 import io.github.aedev.flow.utils.cipher.CipherDeobfuscator
 import io.github.aedev.flow.utils.cipher.PlayerJsFetcher
+import io.github.aedev.flow.utils.potoken.PagePoToken
 import io.github.aedev.flow.utils.potoken.WebPoTokenSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -17,6 +18,7 @@ class ResetYouTubeSession
     constructor() {
         suspend operator fun invoke() {
             WebPoTokenSession.resetIdentity()
+            PagePoToken.discardAll()
             ClientGateTracker.clear()
             CipherDeobfuscator.invalidateSignatureTimestamp()
             withContext(Dispatchers.IO) { PlayerJsFetcher.invalidateCache() }
