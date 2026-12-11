@@ -64,10 +64,12 @@ class DnsWireTest {
 
     private fun response(answers: Int = 2): ByteArray {
         val out = ByteArrayOutputStream()
+
         fun u16(value: Int) {
             out.write(value shr 8)
             out.write(value)
         }
+
         fun u32(value: Int) {
             u16(value shr 16)
             u16(value)

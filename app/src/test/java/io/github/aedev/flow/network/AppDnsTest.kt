@@ -43,7 +43,13 @@ class AppDnsTest {
         val contents =
             configBytes(
                 suite(kem = 0x0020, kdf = 0x0009, aead = 0x0001, keyId = byteArrayOf(0x61, 0x62), publicKey = byteArrayOf(1, 2, 3)),
-                suite(kem = 0x0020, kdf = 0x0001, aead = 0x0001, keyId = byteArrayOf(0x63, 0x64), publicKey = ByteArray(32) { it.toByte() }),
+                suite(
+                    kem = 0x0020,
+                    kdf = 0x0001,
+                    aead = 0x0001,
+                    keyId = byteArrayOf(0x63, 0x64),
+                    publicKey = ByteArray(32) { it.toByte() },
+                ),
             )
 
         val parsed = OdohResolver.parseConfigContents(contents)
@@ -74,6 +80,7 @@ class AppDnsTest {
         publicKey: ByteArray,
     ): ByteArray {
         val out = mutableListOf<Byte>()
+
         fun u16(value: Int) {
             out += (value shr 8).toByte()
             out += value.toByte()
