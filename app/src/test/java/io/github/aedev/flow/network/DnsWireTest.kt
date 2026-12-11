@@ -46,8 +46,7 @@ class DnsWireTest {
         assertThat(DnsWire.parseAnswers(response(answers = 0))).isNull()
     }
 
-    private fun ByteArray.u16At(offset: Int): Int =
-        ((this[offset].toInt() and 0xFF) shl 8) or (this[offset + 1].toInt() and 0xFF)
+    private fun ByteArray.u16At(offset: Int): Int = ((this[offset].toInt() and 0xFF) shl 8) or (this[offset + 1].toInt() and 0xFF)
 
     private fun ByteArray.decodeName(offset: Int): String {
         val labels = mutableListOf<String>()
